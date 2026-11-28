@@ -377,3 +377,11 @@ OBSERVATION: many layout records of index 8 (text frames) carry no text and exis
 OBSERVATION: in `Wireless Flyer` the frames with the fill reference `0xC0E4_0003` lie on top of the blue frame `0x20fa1946` and are pale on the stored preview, which leaves a blue rim; the scheme's third entry is `d6ebff` (Island). In the Dark Blue files (`IHEC Postcards`, `WPET Party - Brochure`, `Leaders Guide`) the same reference is silver on the preview and the third entry is `cccce6`. The frames carry the flag byte `0x43` at +0x17 (bit 0x40 set), so that bit does not rule a scheme fill out; it only separated the pale divider from the black bands among the "automatic" references.
 
 INFERENCE: `0xC0E4_000N` with N from 1 to 5 is the Nth entry of the scheme record (entries are stored from +0xa0; entry 0 is the Main entry, 6 the hyperlink colour, 7 followed hyperlink). Only N = 3 is checked against two schemes; the opener applies N = 1 to 5 where the entry is a literal colour or a number in the first six hexagon rows. UNKNOWN: N = 0, 6 and 7; the tinted references (`0x819e_0005`, `0xc09e_0004`, `0x8194_0005`); the direct fill numbers such as 26 (the yellow headline strips of `IHEC Postcards`) and 5 and 27 (`Super Bowl`, `Hotels`).
+
+## Outline boxes (layout index 5) and what the other shape records are (2026-11-28)
+
+OBSERVATION: the 70-byte index-5 records carry the same four side numbers as a text frame at +0x2c, +0x35, +0x3b and +0x41 (values such as 0x04, 0x02, 0x01 and 0x81). They are outline boxes: the outer rectangle of the car-sale sign and the boxes around the postcard panels. The opener now draws them as black outlines (the largest side number, as for text frames); their fill fields are not read.
+
+OBSERVATION: every index-2 and index-3 record in the 52 sample files has a picture or object-preview child (layout index 33 or 34). They are picture and WordArt/clip-art frames, which the opener already places from that child. The records with no such child are index 4 (52), 5 (28), 6 (12) and 7 (19). Their fill and line colours are not decoded: in the one file where an index-3 frame has a fill (the red panel of the car-sale sign) the fill number is 2, which is not red in the 40-colour grid, so the numbering for these records is not the one used for text frames.
+
+UNKNOWN: the fill colour of shape records, lines (index 4) and the kinds 6 and 7.

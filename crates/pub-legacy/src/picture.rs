@@ -291,11 +291,17 @@ pub fn read_decor_frames(bytes: &[u8], linked: &[u16]) -> Result<Vec<FrameRect>,
     let Some(page) = layout.size_candidate().0.map(|s| (s.raw_width, s.raw_height)) else { return Ok(Vec::new()) };
     let mut out = Vec::new();
     for rec in &layout.records {
-        if !matches!(rec.index, 8 | 10) || linked.contains(&rec.id) || out.len() >= MAX_DECOR {
+        if !matches!(rec.index, 5 | 8 | 10) || linked.contains(&rec.id) || out.len() >= MAX_DECOR {
             continue;
         }
-        let Some(f) = layout.frame_rect(rec.id, page) else { continue };
-        if f.fill_mode == 2 || f.border > 0 {
+        let Some(mut f) = layout.frame_rect(rec.id, page) else { continue };
+        if rec.index == 5 {
+            // An outline box: only its border is read; its fill fields are not understood.
+            f.fill_mode = 0;
+            if f.border > 0 {
+                out.push(f);
+            }
+        } else if f.fill_mode == 2 || f.border > 0 {
             out.push(f);
         }
     }

@@ -375,7 +375,9 @@ impl<'a> Layout<'a> {
         let fill_mode = byte(0x2a).unwrap_or(0);
         let frame_flags = byte(0x17).unwrap_or(0);
         let color_ref = if rec.h >= 0x26 { u32_at(self.data, rec.r + 0x22).unwrap_or(0) } else { 0 };
-        let border = if rec.index == 8 && rec.h > 0x41 {
+        // Layout index 5 (70-byte records) carries the same four side numbers: an outline box (a frame around
+        // pictures or text, the outer rectangle of a flyer).
+        let border = if matches!(rec.index, 5 | 8) && rec.h > 0x41 {
             [0x2c, 0x35, 0x3b, 0x41].iter().filter_map(|o| byte(*o)).map(border_width).max().unwrap_or(0)
         } else {
             0
