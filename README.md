@@ -155,7 +155,10 @@ These older files use a different format from Publisher 2002 and newer, so Nifty
 - ✅ Fonts, sizes, bold, italic, underline and alignment (a font that is not installed is replaced by a similar one)
 - ✅ Text colours that Publisher stored as an exact colour
 - ✅ Bitmap pictures (photos and scans), at their stored positions
-- ✅ WordArt and clip art, as non-editable pictures of the stored drawing
+- ✅ WordArt and clip art, as non-editable pictures of the stored drawing (including vector clip art stored directly in the file)
+- ✅ Page numbers written as "Page #", as a live page-number field
+- ✅ Characters of the Symbol font (bullets, Greek letters, arrows, maths signs) as real characters
+- ✅ Outline boxes around frames, with their stored line weight
 - ✅ Black filled frames with white text, and black frame borders
 - ✅ Pages in the order stored in the file, with Publisher's blank master pages left out
 - ✅ Page size, read from the file: in all 28 sample files that store one it is an exact standard paper size (Letter, Legal, half-letter or a 5 x 8 in card); three Publisher 97 files store none and get A4; a note says it was not compared with Publisher's own page setup
@@ -174,8 +177,8 @@ These older files use a different format from Publisher 2002 and newer, so Nifty
 - ⬜ Shapes, lines and arrows (arrows can appear as plain boxes)
 - ⬜ Shape fill and line colours
 - ⬜ Tables, and cropped pictures
-- ⬜ Symbol-font characters (they can show as boxes)
-- ⬜ Page numbers and dates
+- ⬜ Characters of other symbol fonts such as Wingdings (they can show as boxes)
+- ⬜ Date fields and page numbers in any other form
 - ⬜ Saving back to `.pub`
 
 Keep your original file, and compare the result with it before you rely on it. The details, with the evidence for each, are in [docs/pub-format/legacy-minimal-reader.md](docs/pub-format/legacy-minimal-reader.md).

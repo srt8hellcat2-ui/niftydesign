@@ -43,7 +43,8 @@ impl StoryFormats {
         let q = &self.q;
         let mut warnings: Vec<String> = Vec::new();
         let Some(qs) = q.stories.get(&tid) else { return Err(PubError::Malformed("missing story".into())) };
-        let (text, at, skipped, unit_count) = story_text(&qs.units);
+        let units = symbol_mapped_units(q, qs);
+        let (text, at, skipped, unit_count) = story_text(&units);
         if skipped {
             warnings.push("Fields and special characters (page numbers, dates) were left out of the text.".into());
         }
@@ -250,6 +251,10 @@ fn story_text(source: &[u16]) -> (String, Vec<usize>, bool, usize) {
             Ok('\r') => text.push('\n'),
             Ok('\u{000b}') => text.push(designcraft_doc::FORCED_LINE_BREAK),
             Ok('\t') => text.push('\t'),
+            // OBSERVATION (a Publisher 98 newsletter whose footers read "Page" and a number in the PDF Publisher
+            // made): the page number is stored as a plain '#' after "Page ". A '#' anywhere else ("Order #:",
+            // a column heading) is literal text in the donated files, so only this form becomes the field.
+            Ok('#') if text.ends_with("Page ") => text.push(designcraft_doc::PAGE_NUMBER),
             Ok(c) if (c as u32) < 0x20 => skipped = true,
             Ok(c) => text.push(c),
             Err(_) => text.push(char::REPLACEMENT_CHARACTER),
@@ -264,4 +269,100 @@ pub fn solid_border(doc: &mut Document, id: ItemId, weight: f64) {
     if let Some(item) = doc.item_mut(id) {
         item.stroke = designcraft_doc::Stroke { swatch: designcraft_color::swatch::BLACK.into(), weight, ..designcraft_doc::Stroke::default() };
     }
+}
+
+#[cfg(test)]
+mod page_number_tests {
+    use super::story_text;
+
+    fn units(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn a_hash_after_page_is_the_page_number_and_other_hashes_stay_text() {
+        let (page, ..) = story_text(&units("Page #\r"));
+        assert_eq!(page, format!("Page {}", designcraft_doc::PAGE_NUMBER));
+        let (order, ..) = story_text(&units("Order #: \r"));
+        assert_eq!(order, "Order #: ");
+        let (lone, ..) = story_text(&units("#\r"));
+        assert_eq!(lone, "#");
+    }
+}
+
+/// The Unicode character for a code of the "Symbol" font (the standard Symbol encoding): its Greek letters,
+/// mathematical signs, arrows and the bullet. Codes the table does not cover return `None`.
+fn symbol_unicode(code: u8) -> Option<u16> {
+    const CAPS: [u16; 26] = [
+        0x0391, 0x0392, 0x03A7, 0x0394, 0x0395, 0x03A6, 0x0393, 0x0397, 0x0399, 0x03D1, 0x039A, 0x039B, 0x039C, 0x039D, 0x039F, 0x03A0, 0x0398,
+        0x03A1, 0x03A3, 0x03A4, 0x03A5, 0x03C2, 0x03A9, 0x039E, 0x03A8, 0x0396,
+    ];
+    const LOWER: [u16; 26] = [
+        0x03B1, 0x03B2, 0x03C7, 0x03B4, 0x03B5, 0x03C6, 0x03B3, 0x03B7, 0x03B9, 0x03D5, 0x03BA, 0x03BB, 0x03BC, 0x03BD, 0x03BF, 0x03C0, 0x03B8,
+        0x03C1, 0x03C3, 0x03C4, 0x03C5, 0x03D6, 0x03C9, 0x03BE, 0x03C8, 0x03B6,
+    ];
+    const HIGH: [u16; 64] = [
+        0x20AC, 0x03D2, 0x2032, 0x2264, 0x2044, 0x221E, 0x0192, 0x2663, 0x2666, 0x2665, 0x2660, 0x2194, 0x2190, 0x2191, 0x2192, 0x2193, // A0
+        0x00B0, 0x00B1, 0x2033, 0x2265, 0x00D7, 0x221D, 0x2202, 0x2022, 0x00F7, 0x2260, 0x2261, 0x2248, 0x2026, 0, 0, 0x21B5, // B0
+        0x2135, 0x2111, 0x211C, 0x2118, 0x2297, 0x2295, 0x2205, 0x2229, 0x222A, 0x2283, 0x2287, 0x2284, 0x2282, 0x2286, 0x2208, 0x2209, // C0
+        0x2220, 0x2207, 0x00AE, 0x00A9, 0x2122, 0x220F, 0x221A, 0x22C5, 0x00AC, 0x2227, 0x2228, 0x21D4, 0x21D0, 0x21D1, 0x21D2, 0x21D3, // D0
+    ];
+    let mapped = match code {
+        0x20..=0x7E => match code {
+            0x22 => 0x2200,
+            0x24 => 0x2203,
+            0x27 => 0x220B,
+            0x2A => 0x2217,
+            0x2D => 0x2212,
+            0x40 => 0x2245,
+            0x41..=0x5A => CAPS[usize::from(code - 0x41)],
+            0x5C => 0x2234,
+            0x5E => 0x22A5,
+            0x61..=0x7A => LOWER[usize::from(code - 0x61)],
+            0x7E => 0x223C,
+            other => u16::from(other),
+        },
+        0xA0..=0xDF => HIGH[usize::from(code - 0xA0)],
+        0xE0 => 0x25CA,
+        0xE5 => 0x2211,
+        0xF2 => 0x222B,
+        _ => 0,
+    };
+    (mapped != 0).then_some(mapped)
+}
+
+#[cfg(test)]
+mod symbol_tests {
+    use super::symbol_unicode;
+
+    #[test]
+    fn symbol_codes_become_greek_math_and_the_bullet() {
+        assert_eq!(symbol_unicode(b'a'), Some(0x03B1));
+        assert_eq!(symbol_unicode(b'W'), Some(0x03A9));
+        assert_eq!(symbol_unicode(0xA3), Some(0x2264));
+        assert_eq!(symbol_unicode(0xB7), Some(0x2022));
+        assert_eq!(symbol_unicode(b'5'), Some(u16::from(b'5')));
+        assert_eq!(symbol_unicode(0xBD), None);
+    }
+}
+
+/// The story's units with the characters of runs in the "Symbol" font replaced by their Unicode characters.
+///
+/// OBSERVATION (donated files): characters of the "Symbol" font are stored as the private-use code points
+/// U+F020 to U+F0FF (the code in the low byte). Inside a run whose font is Symbol they become the character of
+/// the standard Symbol encoding, so a bullet or a Greek letter shows instead of a box.
+fn symbol_mapped_units(q: &quill::Quill, qs: &quill::QStory) -> Vec<u16> {
+    let mut units = qs.units.clone();
+    for (range, style) in &qs.chars {
+        let font = style.font.or(q.default_char.font).and_then(|f| q.fonts.get(f as usize));
+        if !font.is_some_and(|f| f.eq_ignore_ascii_case("Symbol")) {
+            continue;
+        }
+        for u in units.get_mut(range.clone()).unwrap_or_default() {
+            if let Some(c) = Some(*u).filter(|u| (0xF020..=0xF0FF).contains(u)).and_then(|u| symbol_unicode((u & 0xff) as u8)) {
+                *u = c;
+            }
+        }
+    }
+    units
 }
