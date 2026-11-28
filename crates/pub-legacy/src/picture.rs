@@ -245,6 +245,40 @@ pub fn read_object_previews(bytes: &[u8]) -> Result<Vec<ObjectPreview>, LegacyEr
     Ok(out)
 }
 
+/// Metafile pictures that hold no bitmap: vector clip art stored directly in a picture record (layout index 33,
+/// prefix 8), as in the Publisher 98 newsletter whose snowman, trees and headline art are such records. The
+/// record's bytes after the prefix are a standard metafile without a placeable header (the same payload
+/// [`read_pictures`] looks into for a bitmap); records that hold a bitmap are left to [`read_pictures`]. The stored
+/// size is not in the metafile, so the size of the owner's rectangle is given in `width` and `height`
+/// (1/100 mm) and the record's own id is the `number`.
+pub fn read_metafile_pictures(bytes: &[u8]) -> Result<Vec<ObjectPreview>, LegacyError> {
+    let container = crate::open(bytes)?;
+    let layout = Layout::parse(&container.contents, &container.clsid)?;
+    let Some(page) = layout.size_candidate().0.map(|s| (s.raw_width, s.raw_height)) else { return Ok(Vec::new()) };
+    let mut out = Vec::new();
+    let mut total = 0usize;
+    for rec in &layout.records {
+        if rec.index != PICTURE_INDEX || rec.h != PICTURE_PREFIX || out.len() >= MAX_PREVIEWS {
+            continue;
+        }
+        let Some(body) = layout.data.get(rec.r + PICTURE_PREFIX..rec.e) else { continue };
+        if !is_vector_metafile(body) {
+            continue;
+        }
+        let Some(frame) = layout.frame_rect(rec.parent, page) else { continue };
+        let (width, height) = (frame.right.abs_diff(frame.left) / 360, frame.bottom.abs_diff(frame.top) / 360);
+        if width == 0 || height == 0 {
+            continue;
+        }
+        total = total.saturating_add(body.len());
+        if total > MAX_PREVIEW_BYTES * 8 {
+            break;
+        }
+        out.push(ObjectPreview { record: rec.id, object: rec.parent, frame: Some(frame), number: rec.id, width, height, wmf: body.to_vec() });
+    }
+    Ok(out)
+}
+
 /// One presentation stream of `/Objects/Object N`: (width, height, metafile bytes) when it is a well-formed
 /// metafile presentation.
 fn presentation(cf: &mut crate::Cf<'_>, number: u16, which: usize) -> Option<(u32, u32, Vec<u8>)> {
@@ -301,12 +335,32 @@ pub fn read_decor_frames(bytes: &[u8], linked: &[u16]) -> Result<Vec<FrameRect>,
             if f.color_ref >> 16 != 0xC0E4 {
                 f.fill_mode = 0;
             }
-            if f.border > 0 || f.fill_mode == 2 {
+            if f.border > 0 || f.fill_mode == 2 || f.fill_mode & 0x80 != 0 {
                 out.push(f);
             }
-        } else if f.fill_mode == 2 || f.border > 0 {
+        } else if f.fill_mode == 2 || f.fill_mode & 0x80 != 0 || f.border > 0 {
             out.push(f);
         }
     }
     Ok(out)
+}
+
+/// Whether a picture record's payload is a standard metafile of drawing records only, without a bitmap.
+fn is_vector_metafile(body: &[u8]) -> bool {
+    let words = u16_at(body, 2).map_or(0, usize::from);
+    body.len() >= 18 && body.len() <= MAX_PREVIEW_BYTES && matches!(u16_at(body, 0), Some(1 | 2)) && words >= 9 && find_dib(body).is_none()
+}
+
+#[cfg(test)]
+mod vector_tests {
+    use super::*;
+
+    #[test]
+    fn a_metafile_without_a_bitmap_is_vector_art_and_one_with_a_bitmap_or_no_header_is_not() {
+        let plain = [1u8, 0, 9, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0];
+        assert!(is_vector_metafile(&plain));
+        assert!(!is_vector_metafile(&[9, 9, 9, 9]));
+        assert!(!is_vector_metafile(&[]));
+        assert!(!is_vector_metafile(&plain[..10]));
+    }
 }

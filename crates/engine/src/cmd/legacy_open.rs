@@ -107,7 +107,10 @@ fn stored_rect(
 /// files they are silver where it is `cccce6`. N = 0 is the automatic (black) reference, N = 6 and 7 are not read.
 fn scheme_fill(f: &designcraft_pub_legacy::FrameRect, scheme: Option<&designcraft_pub_legacy::Scheme>) -> Option<[u8; 3]> {
     let n = usize::try_from(f.color_ref & 0xffff).ok()?;
-    if f.fill_mode != 2 || f.color_ref >> 16 != 0xC0E4 || !(1..=5).contains(&n) {
+    // A fill byte with the 0x80 bit (0x80, 0x88, 0x8a, 0x8e) is a gradient or pattern: on a Publisher 98 flyer the
+    // band with 0x8a starts, in the PDF Publisher made, with the colour of its scheme slot (a crimson), so the
+    // slot's colour is used for the whole panel, the way the 2002+ importer approximates such fills.
+    if !(f.fill_mode == 2 || f.fill_mode & 0x80 != 0) || f.color_ref >> 16 != 0xC0E4 || !(1..=5).contains(&n) {
         return None;
     }
     scheme?.entries.get(n)?.rgb()
@@ -449,7 +452,11 @@ fn collect_art(
             containers.len() - 1
         })
     };
-    for pv in designcraft_pub_legacy::read_object_previews(bytes).unwrap_or_default() {
+    let previews = designcraft_pub_legacy::read_object_previews(bytes)
+        .unwrap_or_default()
+        .into_iter()
+        .chain(designcraft_pub_legacy::read_metafile_pictures(bytes).unwrap_or_default());
+    for pv in previews {
         if let Some(f) = &pv.frame {
             ranks.entry(f.container).or_insert(f.container_rank);
         }
