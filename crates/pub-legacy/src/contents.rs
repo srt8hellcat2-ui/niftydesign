@@ -372,7 +372,7 @@ impl<'a> Layout<'a> {
         }
         let container_rank = self.by_id.get(&container).copied().and_then(|i| u32::try_from(i).ok()).unwrap_or(u32::MAX);
         let byte = |o: usize| if rec.h > o { self.data.get(rec.r + o).copied() } else { None };
-        // OBSERVATION: in two Publisher 98 files (a public bug report's test files) the fill and border fields
+        // OBSERVATION: in two Publisher 98 files (two donated files) the fill and border fields
         // sit two bytes earlier than in the other 52 files: the 16-bit word at +0x22 is the 0xC0E4 half of the fill
         // reference instead of the low half of the second reference. Every one of the 362 text frames in the 52
         // files has something else at +0x22, and every record of the two 98 files has 0xC0E4 there.
