@@ -702,9 +702,37 @@ impl<'a> Builder<'a> {
                 let a = adj(0x0147, 5_400.0).clamp(0.0, 1.0);
                 poly(&[(a, 0.0), (1.0, 0.0), (1.0 - a, 1.0), (0.0, 1.0)])
             }
+            // Trapezoid: the top edge is shorter by the adjustment on each side.
+            8 => {
+                let a = adj(0x0147, 5_400.0).clamp(0.0, 0.5);
+                poly(&[(0.0, 1.0), (a, 0.0), (1.0 - a, 0.0), (1.0, 1.0)])
+            }
             9 => {
                 let a = adj(0x0147, 5_400.0).clamp(0.0, 0.5);
                 poly(&[(a, 0.0), (1.0 - a, 0.0), (1.0, 0.5), (1.0 - a, 1.0), (a, 1.0), (0.0, 0.5)])
+            }
+            // Plus sign (cross): arms of the adjustment's width.
+            11 => {
+                let a = adj(0x0147, 5_400.0).clamp(0.0, 0.5);
+                let b = 1.0 - a;
+                poly(&[(a, 0.0), (b, 0.0), (b, a), (1.0, a), (1.0, b), (b, b), (b, 1.0), (a, 1.0), (a, b), (0.0, b), (0.0, a), (a, a)])
+            }
+            // Pentagon arrow (home plate): a rectangle with a pointed right end.
+            15 => {
+                let a = adj(0x0147, 10_800.0).clamp(0.0, 1.0);
+                poly(&[(0.0, 0.0), (a, 0.0), (1.0, 0.5), (a, 1.0), (0.0, 1.0)])
+            }
+            // Donut: an ellipse with an elliptical hole, the wall as thick as the adjustment.
+            23 => {
+                let a = adj(0x0147, 5_400.0).clamp(0.0, 0.5);
+                let (dx, dy) = (r.width() * a, r.height() * a);
+                let mut path = shapes::ellipse(r).to_bezpath();
+                if r.width() - 2.0 * dx > 0.0 && r.height() - 2.0 * dy > 0.0 {
+                    // Reversed, so the hole winds the other way and stays empty under either fill rule.
+                    let hole = shapes::ellipse(Rect::new(r.x0 + dx, r.y0 + dy, r.x1 - dx, r.y1 - dy)).to_bezpath().reverse_subpaths();
+                    path.extend(hole);
+                }
+                (Shape::Path, PathData::from_bezpath(&path))
             }
             10 => {
                 let a = adj(0x0147, 6_326.0).clamp(0.0, 0.5);
@@ -723,7 +751,8 @@ impl<'a> Builder<'a> {
                 let (a, b2) = (adj(0x0147, 16_200.0).clamp(0.0, 1.0), adj(0x0148, 5_400.0).clamp(0.0, 0.5));
                 poly(&[(0.0, b2), (a, b2), (a, 0.0), (1.0, 0.5), (a, 1.0), (a, 1.0 - b2), (0.0, 1.0 - b2)])
             }
-            20 => {
+            // Straight line and straight connector.
+            20 | 32 => {
                 let (a, b) = (Point::new(r.x0, r.y0), Point::new(r.x1, r.y1));
                 (Shape::GraphicLine, shapes::line(a, b))
             }
@@ -1242,11 +1271,31 @@ mod tests {
         assert!(builder.warnings.is_empty());
         assert_eq!(builder.geometry(&heart, Rect::new(10.0, 20.0, 0.0, 140.0)).0, Shape::Rectangle);
         assert!(builder.warnings.last().unwrap().contains("heart outline could not be drawn"));
-        let unknown = escher::EShape { kind: 8, ..Default::default() };
+        let unknown = escher::EShape { kind: 54, ..Default::default() };
         let (shape, path) = builder.geometry(&unknown, frame);
         assert_eq!(shape, Shape::Rectangle);
         assert_eq!(path, shapes::rectangle(frame));
-        assert_eq!(builder.warnings.last().unwrap(), "Shape type 8 is not supported yet; it was imported as a rectangle of the same size.");
+        assert_eq!(builder.warnings.last().unwrap(), "Shape type 54 is not supported yet; it was imported as a rectangle of the same size.");
+    }
+
+    #[test]
+    fn trapezoid_plus_pentagon_arrow_and_donut_are_drawn_not_replaced_by_rectangles() {
+        let c = contents::Contents { width_emu: 612 * 12_700, height_emu: 792 * 12_700, ..Default::default() };
+        let q = quill::Quill::default();
+        let dr = escher::Drawing::default();
+        let mut builder = Builder::new(&c, &q, &dr).unwrap();
+        let frame = Rect::new(10.0, 20.0, 106.0, 140.0);
+        for kind in [8u16, 11, 15, 23] {
+            let sh = escher::EShape { kind, ..Default::default() };
+            let (shape, path) = builder.geometry(&sh, frame);
+            assert_ne!(path, shapes::rectangle(frame), "type {kind}");
+            assert!(shape == Shape::Polygon || shape == Shape::Path, "type {kind}");
+        }
+        assert!(builder.warnings.is_empty(), "{:?}", builder.warnings);
+        // The donut has a hole: its outline has a second closed subpath.
+        let (_, ring) = builder.geometry(&escher::EShape { kind: 23, ..Default::default() }, frame);
+        let subpaths = ring.to_bezpath().elements().iter().filter(|e| matches!(e, designcraft_geom::PathEl::MoveTo(_))).count();
+        assert_eq!(subpaths, 2);
     }
 
     fn frame(seq: u32, left_pt: f64) -> escher::EShape {

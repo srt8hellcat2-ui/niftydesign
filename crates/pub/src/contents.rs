@@ -150,7 +150,11 @@ fn parse_with_budget(b: &[u8], bytes: usize, items: usize) -> Result<Contents> {
                     return Err(PubError::Malformed("too many linked table cells".into()));
                 }
                 table.cells = cells.clone();
-                table.validate()?;
+                if let Err(e) = table.validate() {
+                    // One damaged table must not stop the whole file from opening: keep the frame as plain text.
+                    c.warnings.push(format!("A table whose cells do not fit together ({e}) was imported as plain text."));
+                    shape.table = None;
+                }
             } else {
                 shape.table = None;
             }
