@@ -372,13 +372,18 @@ impl<'a> Layout<'a> {
         }
         let container_rank = self.by_id.get(&container).copied().and_then(|i| u32::try_from(i).ok()).unwrap_or(u32::MAX);
         let byte = |o: usize| if rec.h > o { self.data.get(rec.r + o).copied() } else { None };
-        let fill_mode = byte(0x2a).unwrap_or(0);
+        // OBSERVATION: in two Publisher 98 files (a public bug report's test files) the fill and border fields
+        // sit two bytes earlier than in the other 52 files: the 16-bit word at +0x22 is the 0xC0E4 half of the fill
+        // reference instead of the low half of the second reference. Every one of the 362 text frames in the 52
+        // files has something else at +0x22, and every record of the two 98 files has 0xC0E4 there.
+        let shift = if rec.h > 0x23 && self.data.get(rec.r + 0x22..rec.r + 0x24) == Some(&[0xe4, 0xc0][..]) { 2 } else { 0 };
+        let fill_mode = byte(0x2a - shift).unwrap_or(0);
         let frame_flags = byte(0x17).unwrap_or(0);
-        let color_ref = if rec.h >= 0x26 { u32_at(self.data, rec.r + 0x22).unwrap_or(0) } else { 0 };
+        let color_ref = if rec.h >= 0x26 { u32_at(self.data, rec.r + 0x22 - shift).unwrap_or(0) } else { 0 };
         // Layout index 5 (70-byte records) carries the same four side numbers: an outline box (a frame around
         // pictures or text, the outer rectangle of a flyer).
         let border = if matches!(rec.index, 5 | 8) && rec.h > 0x41 {
-            [0x2c, 0x35, 0x3b, 0x41].iter().filter_map(|o| byte(*o)).map(border_width).max().unwrap_or(0)
+            [0x2c, 0x35, 0x3b, 0x41].iter().filter_map(|o| byte(*o - shift)).map(border_width).max().unwrap_or(0)
         } else {
             0
         };

@@ -296,9 +296,12 @@ pub fn read_decor_frames(bytes: &[u8], linked: &[u16]) -> Result<Vec<FrameRect>,
         }
         let Some(mut f) = layout.frame_rect(rec.id, page) else { continue };
         if rec.index == 5 {
-            // An outline box: only its border is read; its fill fields are not understood.
-            f.fill_mode = 0;
-            if f.border > 0 {
+            // An outline box. Its fill is read only when it names a colour-scheme slot; the direct numbers of
+            // these records (2 is red in three files) do not follow the grid used for text frames.
+            if f.color_ref >> 16 != 0xC0E4 {
+                f.fill_mode = 0;
+            }
+            if f.border > 0 || f.fill_mode == 2 {
                 out.push(f);
             }
         } else if f.fill_mode == 2 || f.border > 0 {
