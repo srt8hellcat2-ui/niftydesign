@@ -3,6 +3,18 @@
 
 NiftyDesign is an unofficial alpha that opens Microsoft Publisher (.pub) files from Publisher 2002 and newer (and, experimentally and only in part, 97, 98 and 2000), lets you edit their content, and exports PDF. It is the full DesignCraft desktop app, built from DesignCraft 0.21.1 by the ArtCraft team, with a Publisher importer added. Publisher 97, 98 and 2000 files open through an experimental, partial recovery. It is not affiliated with or supported by ArtCraft or Microsoft. This download is for Windows x64.
 
+## What changed in alpha.10 (since 0.21.1-nifty-alpha.9)
+
+- Publisher 97, 98 and 2000 files, Publisher 98 layout: fills and borders were read from the wrong place in real Publisher 98 files (the fields sit two bytes earlier than in the files checked so far), so none was applied. The reader now spots that layout and reads the right bytes. Panels, bands and outline boxes in 98 files now draw where they have a colour we can read.
+- Clip art: the reader only recovered bitmaps, so vector clip art stored directly in a picture record (the snowman, tree icons and headline art of a 98 newsletter, the cartoon figures of a sales flyer) was missing. It is now placed at its frame. Publisher recolours clip art to the colour scheme, so the colours can differ from Publisher's.
+- Outline boxes (the box around a picture or text frame, the outer rectangle of a sign) are drawn with their stored line weight.
+- Gradient panels are drawn in their first colour (the end colour and direction are not read). Text coloured by one of the first five colour-scheme entries takes that entry's colour.
+- Page numbers written as "Page #" become a live page-number field. A "#" anywhere else stays literal.
+- Characters of the Symbol font (bullets, Greek letters, arrows, maths signs), stored as private-use characters, show as the real characters instead of boxes.
+- Publisher 2002 and newer: a file with one damaged table no longer fails to open (the table is imported as plain text with a warning), and the trapezoid, plus sign, pentagon arrow, donut and straight connector shapes are drawn instead of becoming rectangles.
+- Checked on this build: the 52 donated files and 22 more donated files re-run (the same one file that is not a Publisher file is the only one that does not open), formatting, lint, the asset and layering checks, the web build and the test suite pass.
+- Not done, and the README now says exactly which files would settle each item: colours the scheme lists by number and shaded fills, shapes, lines and arrows with their colours, tables (the cell grid of the old files was not found), Wingdings and other symbol fonts, date fields, cropped pictures, and the eight earliest files (a different, older layout format) still open as text only on one A4 page.
+
 ## What changed in alpha.9 (since 0.21.1-nifty-alpha.8)
 
 - Publisher 97, 98 and 2000 files: empty panels, bands and backgrounds are now recovered. Many frames carry no text and exist only as a fill; they were thrown away and are now drawn behind the pictures and the text (for example the purple page background and the lavender text panel of one flyer).
@@ -69,7 +81,7 @@ On Windows 11 PCs where Smart App Control is turned On, Windows can block an uns
 Download the zip and its separate `.zip.sha256` file into the same folder. In PowerShell, change the version below to the version you downloaded:
 
 ```powershell
-$zip = 'NiftyDesign-0.21.1-nifty-alpha.9-windows-x64.zip'
+$zip = 'NiftyDesign-0.21.1-nifty-alpha.10-windows-x64.zip'
 $line = (Get-Content -LiteralPath "$zip.sha256").Trim()
 $hash, $filename = $line -split '  ', 2
 if ($filename -ne $zip -or $hash -notmatch '^[0-9a-fA-F]{64}$' -or
@@ -83,7 +95,7 @@ The sidecar verifies the finished zip before extraction. `SHA256SUMS` inside the
 
 ## Verified and unverified
 
-This version (alpha.9): built and smoke-tested automatically on Windows by the release workflow. Its code was also run by hand on one Windows 11 PC in a developer build, where it opened 51 of the 52 donated files in the desktop window (the 52nd is not a Publisher file). The downloadable zip itself has not been run by hand yet, and typing into table cells and printing were not tried with it. Alpha.5 was opened by hand on that PC with the issue 44 calendar (Set Year, undo, picture moving).
+This version (alpha.10): built and smoke-tested automatically on Windows by the release workflow. Its code was also run by hand on one Windows 11 PC in a developer build, where it opened 51 of the 52 donated files in the desktop window (the 52nd is not a Publisher file). The downloadable zip itself has not been run by hand yet, and typing into table cells and printing were not tried with it. Alpha.5 was opened by hand on that PC with the issue 44 calendar (Set Year, undo, picture moving).
 
 An earlier alpha worked on the maintainer's one Windows 11 PC: launching, opening a .pub, editing, saving and reopening, PDF export, printing on one inkjet printer, and Arial and Times New Roman found as installed fonts.
 

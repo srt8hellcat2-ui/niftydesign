@@ -18,4 +18,18 @@ To find out whether it works on real files, we need real files. If you have Publ
 
 **To send one:** open an issue at https://github.com/srt8hellcat2-ui/niftydesign/issues using the "A file failed to open" form or a plain issue, and attach the file. Please tell us which Publisher version made it, if you know, and what the file is for. A PDF exported from Publisher of the same file is a big help. If you cannot share the file, you can still help: tell us what NiftyDesign does when you open it, and include the warning text.
 
+## Files from Publisher 97, 98 and 2000
+
+Files saved before 2002 are the hardest to find and the ones we need most. Any one-page file helps, and the PDF Publisher made from it helps just as much: it shows what Publisher itself drew, so we can check our result against it (in Publisher: File, Print, choose a PDF printer, or Save As PDF if your version has it). In particular we need:
+
+- a file with a **table** (for example 3 by 3, one word per cell, and one with a merged cell)
+- a file with one **rectangle, ellipse, straight line and arrow**, each in a different standard colour and line weight
+- boxes filled with each colour of a built-in **colour scheme**, and a lighter shade of each
+- a text box using **Wingdings, Webdings or Symbol** characters
+- a file with an inserted **date field** and **page number**
+- a **picture cropped** in Publisher
+- any file from **Publisher 95 or 97** with its PDF
+
+The same rules apply: nothing private in it.
+
 Thank you!

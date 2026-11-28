@@ -119,6 +119,11 @@ fn scheme_fill(f: &designcraft_pub_legacy::FrameRect, scheme: Option<&designcraf
 /// [`frame_look`], plus the fill a colour-scheme reference gives when the scheme says which colour it is.
 fn frame_look_in_scheme(f: &designcraft_pub_legacy::FrameRect, scheme: Option<&designcraft_pub_legacy::Scheme>) -> designcraft_pub::FrameLook {
     let mut look = frame_look(f);
+    if let Some(s) = scheme {
+        for (n, slot) in look.scheme.iter_mut().enumerate().skip(1) {
+            *slot = s.entries.get(n).and_then(|e| e.rgb());
+        }
+    }
     if look.fill.is_none() {
         look.fill = scheme_fill(f, scheme).or_else(|| direct_fill(f));
     }
@@ -159,7 +164,7 @@ fn frame_look(f: &designcraft_pub_legacy::FrameRect) -> designcraft_pub::FrameLo
     // A border is drawn black: its colour reference is the automatic one in every frame that has a border.
     let border = (f.border > 0).then_some(f64::from(f.border).clamp(0.25, 36.0));
     if f.fill_mode == 2 && f.color_ref == 0xC0E4_0000 && f.frame_flags & 0x40 == 0 {
-        designcraft_pub::FrameLook { fill: Some([0, 0, 0]), text: Some([255, 255, 255]), border }
+        designcraft_pub::FrameLook { fill: Some([0, 0, 0]), text: Some([255, 255, 255]), border, ..Default::default() }
     } else if f.fill_mode == 2 && f.color_ref >> 24 == 0x20 {
         let [r, g, b, _] = f.color_ref.to_le_bytes();
         designcraft_pub::FrameLook { fill: Some([r, g, b]), border, ..Default::default() }

@@ -84,7 +84,7 @@ impl StoryFormats {
             if style.underline.or(defaults.underline).unwrap_or(false) {
                 ops.push(("underline", json!(true)));
             }
-            if let Some(rgb) = run_color(&style, &defaults, look.text) {
+            if let Some(rgb) = run_color(&style, &defaults, &look) {
                 ops.push(("fill", json!(rgb_swatch(doc, rgb))));
             }
             if let Some(value) = style.capitalization.or(defaults.capitalization) {
@@ -208,6 +208,9 @@ mod tests {
 pub struct FrameLook {
     pub fill: Option<[u8; 3]>,
     pub text: Option<[u8; 3]>,
+    /// The colours of the document colour scheme entries 1 to 5 (index 0 is unused), where they are known: a text
+    /// colour of the form 0xE0E4_000N takes entry N.
+    pub scheme: [Option<[u8; 3]>; 6],
     /// A black outline of this weight in points.
     pub border: Option<f64>,
 }
@@ -222,8 +225,14 @@ pub fn solid_fill(doc: &mut Document, id: ItemId, rgb: [u8; 3]) {
 
 /// The colour of a run: its literal colour, else the colour the frame gives text that sets none or the
 /// "automatic" colour (top half 0xe0e4).
-fn run_color(style: &quill::CharStyle, defaults: &quill::CharStyle, fallback: Option<[u8; 3]>) -> Option<[u8; 3]> {
+fn run_color(style: &quill::CharStyle, defaults: &quill::CharStyle, look: &FrameLook) -> Option<[u8; 3]> {
+    let fallback = look.text;
     match style.color.or(defaults.color) {
+        // OBSERVATION (a Publisher 98 tri-fold with its PDF): the headings stored as 0xE0E4_0001 are drawn in the
+        // colour of the scheme's first entry. Entries 1 to 5 are read; 6 and 7 are not.
+        Some(v) if v >> 16 == 0xe0e4 && (1..=5).contains(&(v & 0xffff)) && look.scheme[(v & 0xffff) as usize].is_some() => {
+            look.scheme[(v & 0xffff) as usize]
+        }
         // A literal colour wins. The "automatic" reference (top half 0xe0e4) and the small palette numbers are not decoded;
         // on a frame that gives text a fallback colour (a dark fill, so light text) they take it.
         Some(v) => literal_rgb(v).or(fallback.filter(|_| v >> 16 == 0xe0e4 || v < 0x100)),
@@ -365,4 +374,26 @@ fn symbol_mapped_units(q: &quill::Quill, qs: &quill::QStory) -> Vec<u16> {
         }
     }
     units
+}
+
+#[cfg(test)]
+mod scheme_text_tests {
+    use super::*;
+
+    fn style(color: u32) -> quill::CharStyle {
+        quill::CharStyle { color: Some(color), ..Default::default() }
+    }
+
+    #[test]
+    fn a_scheme_entry_text_colour_takes_the_entry_and_unknown_entries_keep_the_frame_colour() {
+        let mut look = FrameLook { text: Some([9, 9, 9]), ..Default::default() };
+        look.scheme[1] = Some([204, 0, 51]);
+        let none = quill::CharStyle::default();
+        assert_eq!(run_color(&style(0xe0e4_0001), &none, &look), Some([204, 0, 51]));
+        // Entry 2 is not known, entry 7 is not read: the frame's own text colour is used.
+        assert_eq!(run_color(&style(0xe0e4_0002), &none, &look), Some([9, 9, 9]));
+        assert_eq!(run_color(&style(0xe0e4_0007), &none, &look), Some([9, 9, 9]));
+        // A literal colour still wins.
+        assert_eq!(run_color(&style(0x9099_6600), &none, &look), Some([0x00, 0x66, 0x99]));
+    }
 }

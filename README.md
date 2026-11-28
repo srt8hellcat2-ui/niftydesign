@@ -94,7 +94,7 @@ These are screenshots of the NiftyDesign window itself, opening Publisher test f
 
 The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PNG](docs/demo/alpha4/alpha4-flyer.png) and an [editable `.designcraft` file](docs/demo/alpha4/alpha4-flyer.designcraft). The saved copy of the Sample2 file is [here](docs/demo/alpha4/alpha4-sample2-copy.designcraft); the original `.pub` is never changed. The earlier coffee-shop flyer and business card are still in `docs/demo/coffee-shop`.
 
-## Where NiftyDesign stands (alpha.9)
+## Where NiftyDesign stands (alpha.10)
 
 **Done**
 
@@ -141,7 +141,7 @@ The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PN
 - 🔬 Table cell fills, borders, padding and the small row-position drift
 - 🔬 How Publisher bends letters in circle, wave and other WordArt
 - 🔬 Numbered lists and custom tab stops (we need sample files)
-- 🔬 Publisher 97, 98 and 2000 files (alpha.9 recovers text, fonts, pictures and WordArt previews; shapes, most fills and colours, lines, tables and symbol fonts are still research, see the [roadmap](ROADMAP.md) and the [parity plan](docs/pub-format/parity-roadmap.md))
+- 🔬 Publisher 97, 98 and 2000 files (alpha.10 recovers text, fonts, pictures and WordArt previews; shapes, most fills and colours, lines, tables and symbol fonts are still research, see the [roadmap](ROADMAP.md) and the [parity plan](docs/pub-format/parity-roadmap.md))
 
 Real-file check (re-run on the alpha.6 code): of 24 real Apache test files, 21 opened (all with notes or warnings, including the 2 Publisher 98 and 2000 files) and 3 were deliberately damaged test files that were correctly rejected; 51 of 52 donated real files opened; all 142 controlled files import. We have compared only nine test files with Publisher's own images, so none of this is a claim that files match Publisher. Follow along in [the tracking issue](https://github.com/srt8hellcat2-ui/niftydesign/issues/2).
 
@@ -168,18 +168,20 @@ These older files use a different format from Publisher 2002 and newer, so Nifty
 
 **Partly**
 
-- 🟡 Text size: the replacement fonts are often wider, so type can be shrunk a little, and a very long story in one frame can still show as overset
-- 🟡 Colours: exact colours, black, panel fills from the document's colour scheme (entries 1 to 5, where the swatch is known) and the fill numbers of the standard colour grid are read; text on a dark fill is made light; text colours taken from schemes, the other scheme entries and the 17 greys are not
-- 🟡 The eight earliest files (an older file format) open as text only, on one A4 page, with no layout, fonts or pictures
+- 🟡 Text size: the replacement fonts are often wider, so type can be shrunk a little, and a very long story in one frame can still show as overset. **We need:** a Publisher 97, 98 or 2000 file whose text looks cut off or too small here, together with the PDF Publisher made from it (File, Print, choose a PDF printer) and the names of the fonts it uses
+- 🟡 Colours: exact colours, black, panel fills from the document's colour scheme (entries 1 to 5, where the swatch is known), the fill numbers of the standard colour grid,, gradient panels (drawn in their first colour) and text coloured by scheme entries 1 to 5 are read; text on a dark fill is made light. Not read: colours that the scheme lists by number, shaded (tinted) fills, scheme entries 6 and 7, the 17 greys. **We need:** a Publisher 97, 98 or 2000 file with the PDF Publisher made from it, best a one-page file with a few boxes each filled with a different scheme colour and a lighter shade of it, saved from a built-in colour scheme
+- 🟡 The eight earliest files (an older file format) open as text only, on one A4 page, with no layout, fonts or pictures. **We need:** more files in that format (Publisher 95 or 97 era) with the PDF made from them, even one-page ones
 
 **Not yet**
 
-- ⬜ Shapes, lines and arrows (arrows can appear as plain boxes)
-- ⬜ Shape fill and line colours
-- ⬜ Tables, and cropped pictures
-- ⬜ Characters of other symbol fonts such as Wingdings (they can show as boxes)
-- ⬜ Date fields and page numbers in any other form
+- ⬜ Shapes, lines and arrows (arrows can appear as plain boxes). **We need:** a Publisher 97, 98 or 2000 file with one rectangle, one ellipse, one straight line, one arrow and one filled box with a thick outline, and the PDF made from it
+- ⬜ Shape fill and line colours. **We need:** the same file, with each shape in a different standard colour (red, blue, green, yellow) and a different line colour and weight, and its PDF
+- ⬜ Tables, and cropped pictures. **We need:** a Publisher 97, 98 or 2000 file with a 3 by 3 table with one word in each cell (and one with a merged cell), and a file with a picture cropped in Publisher, each with its PDF
+- ⬜ Characters of other symbol fonts such as Wingdings (they can show as boxes). **We need:** a Publisher 97, 98 or 2000 file with a text box using Wingdings and Webdings characters, and its PDF
+- ⬜ Date fields and page numbers in any other form. **We need:** a Publisher 97, 98 or 2000 file with an inserted date field and page-number field, and its PDF
 - ⬜ Saving back to `.pub`
+
+Files from before 2002 are hard to find, which is why every item above says what we need. If you have any, even a one-page file, see [docs/SAMPLE-REQUEST.md](docs/SAMPLE-REQUEST.md). The PDF matters as much as the file: it shows what Publisher itself drew, so we can check our result against it.
 
 Keep your original file, and compare the result with it before you rely on it. The details, with the evidence for each, are in [docs/pub-format/legacy-minimal-reader.md](docs/pub-format/legacy-minimal-reader.md).
 
