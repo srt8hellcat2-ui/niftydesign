@@ -12,7 +12,7 @@ NiftyDesign is an unofficial alpha that opens Microsoft Publisher (.pub) files f
 - Page numbers written as "Page #" become a live page-number field. A "#" anywhere else stays literal.
 - Characters of the Symbol font (bullets, Greek letters, arrows, maths signs), stored as private-use characters, show as the real characters instead of boxes.
 - Publisher 2002 and newer: a file with one damaged table no longer fails to open (the table is imported as plain text with a warning), and the trapezoid, plus sign, pentagon arrow, donut and straight connector shapes are drawn instead of becoming rectangles.
-- Checked on this build: the 52 donated files and 22 more donated files re-run (the same one file that is not a Publisher file is the only one that does not open), formatting, lint, the asset and layering checks, the web build and the test suite pass.
+- Checked on this build: the 52 older donated files and 28 further donated files re-run (the same one file that is not a Publisher file is the only one that does not open), formatting, lint, the asset and layering checks, the web build and the test suite pass.
 - Not done, and the README now says exactly which files would settle each item: colours the scheme lists by number and shaded fills, shapes, lines and arrows with their colours, tables (the cell grid of the old files was not found), Wingdings and other symbol fonts, date fields, cropped pictures, and the eight earliest files (a different, older layout format) still open as text only on one A4 page.
 
 ## What changed in alpha.9 (since 0.21.1-nifty-alpha.8)
