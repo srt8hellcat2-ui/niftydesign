@@ -1059,29 +1059,7 @@ impl<'a> Builder<'a> {
 
     fn text_frame(&mut self, r: SpreadRef, rect: Rect, tid: u32) -> Result<ItemId> {
         let Some(qs) = self.q.stories.get(&tid) else { return Err(PubError::Malformed("missing story".into())) };
-        // UTF-16 → UTF-8, keeping each unit's byte offset; Publisher ends every paragraph with CR.
-        let mut text = String::new();
-        let mut at = Vec::with_capacity(qs.units.len() + 1);
-        let mut units = qs.units.clone();
-        if units.last() == Some(&0x0d) {
-            units.pop();
-        }
-        let mut skipped = false;
-        for res in char::decode_utf16(units.iter().copied()) {
-            let len16 = res.as_ref().map_or(1, |c| c.len_utf16());
-            for _ in 0..len16 {
-                at.push(text.len());
-            }
-            match res {
-                Ok('\r') => text.push('\n'),
-                Ok('\u{000b}') => text.push(designcraft_doc::FORCED_LINE_BREAK),
-                Ok('\t') => text.push('\t'),
-                Ok(c) if (c as u32) < 0x20 => skipped = true,
-                Ok(c) => text.push(c),
-                Err(_) => text.push(char::REPLACEMENT_CHARACTER),
-            }
-        }
-        at.push(text.len());
+        let (text, at, skipped, units) = plain_text(&qs.units);
         if skipped {
             self.warnings.push("Fields and special characters (page numbers, dates) were left out of the text.".into());
         }
@@ -1253,6 +1231,69 @@ fn dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
     out.extend(u32::try_from(offset).ok()?.to_le_bytes());
     out.extend(dib);
     Some(out)
+}
+
+/// A story's UTF-16 units as text (Publisher ends every paragraph with CR), each unit's byte offset in it (plus the
+/// end), whether control characters (fields, special characters) were left out, and the units without the closing CR.
+fn plain_text(source: &[u16]) -> (String, Vec<usize>, bool, Vec<u16>) {
+    let mut text = String::new();
+    let mut at = Vec::with_capacity(source.len() + 1);
+    let mut units = source.to_vec();
+    if units.last() == Some(&0x0d) {
+        units.pop();
+    }
+    let mut skipped = false;
+    // OBSERVATION (donated 2002+ files: the Publisher bulletin template and a flyer): the page number is a plain
+    // '#', either after "Page " or alone in its own footer story. A '#' elsewhere stays text.
+    let lone_hash = units.iter().filter(|u| **u == 0x23).count() == 1 && units.iter().all(|u| *u == 0x20 || *u == 0x23);
+    for res in char::decode_utf16(units.iter().copied()) {
+        let len16 = res.as_ref().map_or(1, |c| c.len_utf16());
+        for _ in 0..len16 {
+            at.push(text.len());
+        }
+        match res {
+            Ok('#') if lone_hash || text.ends_with("Page ") => text.push(designcraft_doc::PAGE_NUMBER),
+            Ok('\r') => text.push('\n'),
+            Ok('\u{000b}') => text.push(designcraft_doc::FORCED_LINE_BREAK),
+            // OBSERVATION (donated 2002+ files, 36 occurrences in 6 files): a line feed sits inside a paragraph,
+            // after a word or its trailing space ("... del Signore, " then the next words), where the author
+            // pressed Shift+Enter. It is a line break, not a field; dropping it ran the lines together.
+            Ok('\n') => text.push(designcraft_doc::FORCED_LINE_BREAK),
+            Ok('\t') => text.push('\t'),
+            Ok(c) if (c as u32) < 0x20 => skipped = true,
+            Ok(c) => text.push(c),
+            Err(_) => text.push(char::REPLACEMENT_CHARACTER),
+        }
+    }
+    at.push(text.len());
+    (text, at, skipped, units)
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::plain_text;
+
+    fn units(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+
+    #[test]
+    fn a_line_feed_inside_a_paragraph_is_a_line_break_and_other_controls_are_still_reported() {
+        let (text, _, skipped, _) = plain_text(&units("Signore, \nnostro Dio\r"));
+        assert_eq!(text, format!("Signore, {}nostro Dio", designcraft_doc::FORCED_LINE_BREAK));
+        assert!(!skipped);
+        let (_, _, skipped, _) = plain_text(&units("a\u{0001}b\r"));
+        assert!(skipped);
+    }
+
+    #[test]
+    fn a_hash_after_page_or_alone_in_a_story_is_the_page_number_and_other_hashes_stay_text() {
+        let marker = designcraft_doc::PAGE_NUMBER;
+        assert_eq!(plain_text(&units("Page #\r")).0, format!("Page {marker}"));
+        assert_eq!(plain_text(&units(" #\r")).0, format!(" {marker}"));
+        assert_eq!(plain_text(&units("Order #: 5\r")).0, "Order #: 5");
+        assert_eq!(plain_text(&units("# #\r")).0, "# #");
+    }
 }
 
 #[cfg(test)]
