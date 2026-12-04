@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Alpha version matching Cargo.toml (e.g. 0.21.1-nifty-alpha.10)'
+        description: 'Alpha version matching Cargo.toml (e.g. 0.22.0-nifty-alpha.11)'
         type: string
         required: true
       draft_release:
