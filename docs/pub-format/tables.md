@@ -74,9 +74,11 @@ unconfirmed; retain text and warn when that association is ambiguous.
 ## Cell fills and borders: unconfirmed
 
 The three fixtures have no independent cell-fill or border-setting variants.
-Their Quill `MCLD` sections contain one formatting block per cell (130 bytes per
-block in these files). Block fields include 0x00–0x03 values near 0x1F00 and
-0x06–0x09 = 36576; no differing setting establishes their interpretation.
+Correction (2026-12-04): the Quill `MCLD` section is not per cell. It holds one
+entry per text frame (a count, then a 12-byte header list and a 130-byte property
+list per frame: frame width and height at keys 0x04 and 0x05, the four 36576 EMU
+inner margins at 0x06–0x09, a column count at 0x15). A table frame is one entry,
+like a text-only file, so `MCLD` carries no cell borders.
 Escher supplies table-frame line properties but does not establish per-cell
 formatting. Do not reinterpret the unknown MCLD integers as RGB colours, line
 weights, or swatch indices. Import confirmed geometry, merges and text; use
@@ -433,3 +435,24 @@ UNKNOWN (unchanged): whether E+6 is a SYID slot in files other than the one cale
 FOLLOW-UP (calendar pages 3 and 4, last row missing): INFERENCE from the code and a reproduction, not from the real file. The host story of a placed table is the table anchor plus one newline (2 characters), which matches the report of 2 characters that do not fit. The composer grows each row to fit its text, so a table can be taller than the frame stored for it; the rows that do not fit the frame are then dropped and the story is reported as overset. The cell ranges, including the last, were not at fault: the byte-built reproduction (`a_month_ending_mid_row_keeps_its_last_row_when_the_frame_is_short`) has a last row holding two numbers and an empty cell, and it lost that row only because the frame was shorter than the rows. Fix: after the frame is fully set up, a host that holds only the table anchor is composed, and if it is overset its frame grows downward to the height the composer reports (text insets included), at most 4000 pt, with one warning giving the growth. A frame that already fits is untouched; text kept after a table (fallback) is never hidden by growing. UNKNOWN: which cell content or stored size made the July and August rows taller than their frames; this cannot be told without those files.
 
 FOLLOW-UP 2 (July 2027 edit, user evidence): INFERENCE. Editing the real file to 2027 gave the same result: the 6-row July table loses its last row (week rows 25 to 31) while a 6-row August table with one week row fewer renders fully, and the host frames of pages 3 and 4 are reported overset. The text content does not matter, so the table is taller than its frame by less than one row: the frame stored for those tables is shorter than the stored row sizes (or the rows grew past it). The code compares the frame only through composition (`fit_frame_to_table`): a host that holds just the anchor is composed, and an overset result enlarges the frame to the reported content height plus text insets. This follow-up lets it work for flipped or rotated frames too, and it no longer fails silently: the warning now states the frame height and the sum of the stored row heights, and a refusal says so. Reproduced by `a_six_row_month_in_a_frame_one_row_short_keeps_its_last_week` (six 18 pt rows, 90 pt frame, small text, last week row partly empty). UNKNOWN: why the stored frames of those two tables are shorter than their rows; if the new "was made taller from X pt to Y pt (stored rows add up to Z pt)" line appears on the real file, X against Z answers it.
+
+## Cell borders in a real file (2026-12-04): still not found
+
+A donated church bulletin has two tables that Publisher's own PDF draws with a full grid
+(every cell edge, outer and inner, the same width within a table: about 1.2 pt in one table
+and 0.72 pt in the other, measured from the PDF at its 0.24 pt unit). What the file holds:
+
+- The table shapes' Escher properties: one table has `lineWidth` 25400 EMU (2 pt), the other
+  none (default 0.75 pt). The per-side line properties 0x0540–0x064B are present with width 0.
+  The 2 pt value does not match the 1.2 pt grid, so the frame line is not the cell grid.
+- The cell lists (Contents type 0x63) hold row and column ranges, 0x0A–0x0D = 36576 EMU
+  (likely cell padding), 0x0E = 114300, and 0x09, which varies by row (228180 in the
+  generated fixtures, 236930 and 400709 here, missing on some rows). No key varies with borders.
+- Record types present only in the real files are shapes (type 0x1) and picture file names
+  (type 0x66); none carries line data.
+
+Without two files that differ only in their cell borders, the border encoding cannot be
+told apart from these unknowns. The importer keeps drawing no cell borders, with its warning.
+What would settle it: one Publisher 2002 or newer file with the same small table three
+times (no borders, all borders 1 pt, a thick outer border only) and the PDF Publisher makes
+from it.
