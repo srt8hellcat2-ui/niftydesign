@@ -16,3 +16,6 @@ plan/
 # Generated Python bytecode is not source.
 __pycache__/
 *.py[cod]
+/.nightly-tools
+/.nightly-input
+/craft-i18n
