@@ -94,7 +94,7 @@ These are screenshots of the NiftyDesign window itself, opening Publisher test f
 
 The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PNG](docs/demo/alpha4/alpha4-flyer.png) and an [editable `.designcraft` file](docs/demo/alpha4/alpha4-flyer.designcraft). The saved copy of the Sample2 file is [here](docs/demo/alpha4/alpha4-sample2-copy.designcraft); the original `.pub` is never changed. The earlier coffee-shop flyer and business card are still in `docs/demo/coffee-shop`.
 
-## Where NiftyDesign stands (alpha.10)
+## Where NiftyDesign stands (alpha.11)
 
 **Done**
 
@@ -110,7 +110,7 @@ The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PN
 - ✅ Calendar-style files with one table per month open complete: cell text of multi-table files is placed in its cells, and a table frame shorter than its stored rows is made taller so the last rows are not cut off (checked on the issue 44 calendar)
 - ✅ Table > Calendar > Set Year retypes headings, day numbers and week rows for any year 1900 to 2200 in one undo step ([docs/calendar-year.md](docs/calendar-year.md))
 - ✅ Pictures can be selected, moved, resized and replaced (File > Place)
-- ✅ Based on DesignCraft 0.21.1
+- ✅ Based on DesignCraft 0.22.0
 - ✅ Publisher 97, 98 and 2000 files open with experimental partial recovery (new in alpha.6; see the table above for what is and is not recovered)
 - ✅ Table text
 - ✅ Save as `.designcraft` and reopen
@@ -125,12 +125,12 @@ The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PN
 - 🟡 Other shape types can still come in as rectangles, with a warning
 - 🟡 WordArt: circle and other warps stay straight text
 - 🟡 Real files: most open with warnings; check them against the original
+- 🟡 Page numbers: written as "Page #" or a footer holding only "#" they become a live page number (since alpha.11); dates and other fields are still left out with a warning
 
 **Not yet**
 
 - ⬜ Saving back to `.pub`
 - ⬜ Typing into table cells by hand and printing were not tried on the issue 44 calendar
-- ⬜ Page numbers and dates
 - ⬜ Numbered lists and custom tab stops
 - ⬜ A signed download (Windows shows a warning for now)
 - ⬜ Testing on a second Windows PC, and on more printers
@@ -141,7 +141,7 @@ The flyer is also available as a [PDF](docs/demo/alpha4/alpha4-flyer.pdf), a [PN
 - 🔬 Table cell fills, borders, padding and the small row-position drift
 - 🔬 How Publisher bends letters in circle, wave and other WordArt
 - 🔬 Numbered lists and custom tab stops (we need sample files)
-- 🔬 Publisher 97, 98 and 2000 files (alpha.10 recovers text, fonts, pictures and WordArt previews; shapes, most fills and colours, lines, tables and symbol fonts are still research, see the [roadmap](ROADMAP.md) and the [parity plan](docs/pub-format/parity-roadmap.md))
+- 🔬 Publisher 97, 98 and 2000 files (alpha.11 recovers text, fonts, pictures and WordArt previews; shapes, most fills and colours, lines, tables and symbol fonts are still research, see the [roadmap](ROADMAP.md) and the [parity plan](docs/pub-format/parity-roadmap.md))
 
 Real-file check: of 24 real Apache test files (checked on the alpha.6 code), 21 opened (all with notes or warnings, including the 2 Publisher 98 and 2000 files) and 3 were deliberately damaged test files that were correctly rejected. On the alpha.10 code, 51 of 52 older donated files opened (the one that does not is not a Publisher file) and all 28 further donated files opened (two Publisher 98 files, one text-only older file and 25 from Publisher 2002 and newer); all 142 controlled files imported when last checked. We have compared only a small number of files with Publisher's own images or PDFs, so none of this is a claim that files match Publisher. Follow along in [the tracking issue](https://github.com/srt8hellcat2-ui/niftydesign/issues/2).
 
